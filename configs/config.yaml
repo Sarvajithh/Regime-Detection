@@ -1,0 +1,119 @@
+# =========================================================
+# Cross-Asset Correlation Regime Detection - Configuration
+# =========================================================
+
+data:
+  start_date: "2015-01-01"
+  end_date: "2024-12-31"
+  n_stocks: 50
+  # Universe: representative large-cap S&P 500 names across sectors.
+  tickers:
+    - AAPL
+    - MSFT
+    - AMZN
+    - GOOGL
+    - META
+    - NVDA
+    - TSLA
+    - JPM
+    - BAC
+    - WFC
+    - GS
+    - MS
+    - V
+    - MA
+    - UNH
+    - JNJ
+    - PFE
+    - MRK
+    - ABBV
+    - LLY
+    - XOM
+    - CVX
+    - COP
+    - SLB
+    - PG
+    - KO
+    - PEP
+    - WMT
+    - COST
+    - HD
+    - MCD
+    - NKE
+    - DIS
+    - CMCSA
+    - VZ
+    - T
+    - INTC
+    - CSCO
+    - IBM
+    - ORCL
+    - CRM
+    - ADBE
+    - BA
+    - CAT
+    - GE
+    - HON
+    - UPS
+    - LIN
+    - NEE
+    - DUK
+  macro_tickers:
+    vix: "^VIX"
+    dxy: "DX-Y.NYB"
+    us10y: "^TNX"
+    us2y: "^IRX"        # short-rate proxy used to build a 10Y-2Y style spread
+  sector_map_source: "yfinance"   # sector info pulled per-ticker via yfinance .info
+  cache_dir: "results/data_cache"
+  use_synthetic_fallback: true    # if network/API unavailable, simulate data so pipeline is runnable end-to-end
+
+features:
+  corr_window: 21          # rolling window (trading days) for average pairwise correlation
+  vol_window: 21            # rolling window for realized volatility (annualized)
+  dispersion_window: 21     # rolling window for cross-sectional sector dispersion
+  macro_zscore_window: 252  # window for z-scoring macro indicators
+  returns_window: 5         # short-horizon return used for momentum features
+
+hmm:
+  n_states: 3
+  covariance_type: "full"
+  n_iter: 500
+  tol: 1.0e-4
+  random_state: 42
+  n_init: 10                # number of random restarts (best log-likelihood kept)
+  feature_columns:
+    - avg_pairwise_corr
+    - realized_vol
+    - sector_dispersion
+    - vix_z
+    - yield_spread_z
+    - dxy_mom_z
+
+strategies:
+  momentum:
+    lookback: 63
+    top_pct: 0.2
+    rebalance_freq: 21
+  mean_reversion:
+    lookback: 5
+    zscore_window: 21
+    top_pct: 0.2
+    rebalance_freq: 5
+  carry_sector_rotation:
+    lookback: 126
+    n_sectors_long: 3
+    rebalance_freq: 21
+
+portfolio:
+  transaction_cost_bps: 5
+  regime_switch_lookback: 1     # use most recent posterior probability
+  baseline: "equal_weight"
+
+evaluation:
+  risk_free_rate_annual: 0.02
+  trading_days_per_year: 252
+
+output:
+  results_dir: "results"
+  figures_dir: "results/figures"
+  reports_dir: "results/reports"
